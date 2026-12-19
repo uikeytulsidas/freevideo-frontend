@@ -43,6 +43,8 @@ const audioQualities = [
         <span class="input-icon">🔗</span>
         <input
           id="videoUrl"
+          aria-label="Public video URL"
+          aria-describedby="detectLine"
           name="url"
           type="url"
           placeholder="Paste video link here..."
@@ -59,7 +61,7 @@ const audioQualities = [
 
     <div class="detect-wrap detect-wrap-vd">
       <span class="status-dot" id="statusDot"></span>
-      <p class="detect-line" id="detectLine">Paste a public video URL to continue.</p>
+      <p class="detect-line" id="detectLine" role="status">Paste a public video URL to continue.</p>
     </div>
 
     <div class="vd-options-grid">
@@ -182,7 +184,7 @@ const audioQualities = [
     </div>
   </div>
 
-  <div class="download-state download-state-vd" id="downloadState" hidden>
+  <div class="download-state download-state-vd" id="downloadState" role="status" hidden>
     <div class="loader-modern" aria-hidden="true">
       <span></span><span></span><span></span>
     </div>
@@ -194,15 +196,6 @@ const audioQualities = [
         Preparing your selected file. The browser download will start after this step.
       </p>
 
-      <div class="progress-track progress-track-vd">
-        <span id="progressFill"></span>
-      </div>
-
-      <ol class="prepare-steps prepare-steps-vd" id="prepareSteps">
-        <li class="active">Checking video</li>
-        <li>Preparing file</li>
-        <li>Starting download</li>
-      </ol>
     </div>
   </div>
 </section>
@@ -249,6 +242,7 @@ const audioQualities = [
 
         lastError = new Error(`API ${baseUrl} returned ${response.status}`);
       } catch (error) {
+        if (options.signal?.aborted) throw error;
         lastError = error;
       }
     }
@@ -290,13 +284,13 @@ const audioQualities = [
   const statePlatform = document.querySelector('#statePlatform');
   const stateTitle = document.querySelector('#stateTitle');
   const stateMessage = document.querySelector('#stateMessage');
-  const progressFill = document.querySelector('#progressFill');
-  const prepareSteps = Array.from(document.querySelectorAll('#prepareSteps li'));
+  const loader = downloadState?.querySelector('.loader-modern');
 
   let selectedQuality = '720';
   let selectedAudioQuality = '320';
   let analyzedVideo = null;
-  let progressTimer;
+  let analysis = null;
+  let preparing = false;
 
   function showThumbnailFallback() {
     previewThumb?.removeAttribute('src');
@@ -358,7 +352,9 @@ const audioQualities = [
   }
 
   function invalidateAnalysis(message) {
-    if (!analyzedVideo) return;
+    analysis?.abort();
+    analysis = null;
+    setAnalyzing(false);
 
     analyzedVideo = null;
     if (videoPreview) videoPreview.hidden = true;
@@ -485,26 +481,20 @@ const audioQualities = [
     statusDot?.setAttribute('data-status', type);
   }
 
-  function getFriendlyNetworkError(error, fallbackMessage) {
-    const message = String(error?.message || '');
-
-    if (error?.name === 'TypeError' || message.includes('Failed to fetch')) {
-      return 'Backend is not reachable. Please check your connection and try again.';
-    }
-
-    return error?.message || fallbackMessage;
+  function requestMessage(error, fallback) {
+    if (error?.name === 'TypeError') return 'Could not connect. Check your connection and try again.';
+    if (error?.name === 'TimeoutError') return 'Analysis took too long. Please try again.';
+    return fallback;
   }
 
-  async function readApiError(response, fallbackMessage) {
-    try {
-      const data = await response.json();
-      return data?.message || data?.error || fallbackMessage;
-    } catch {
-      return fallbackMessage;
-    }
+  function responseMessage(status, fallback) {
+    if (status === 429) return 'Too many requests. Wait a moment before trying again.';
+    if (status >= 500) return 'The service is temporarily unavailable. Please try again later.';
+    return fallback;
   }
 
   function setControlsDisabled(disabled) {
+    if (urlInput) urlInput.readOnly = disabled;
     if (analyzeBtn) analyzeBtn.disabled = disabled;
     if (downloadNowBtn) downloadNowBtn.disabled = disabled;
 
@@ -518,20 +508,6 @@ const audioQualities = [
 
     formatRadios.forEach((radio) => {
       radio.disabled = disabled;
-    });
-  }
-
-  function resetSteps() {
-    prepareSteps.forEach((step, index) => {
-      step.classList.toggle('active', index === 0);
-      step.classList.remove('done');
-    });
-  }
-
-  function activateStep(index) {
-    prepareSteps.forEach((step, stepIndex) => {
-      step.classList.toggle('active', stepIndex === index);
-      step.classList.toggle('done', stepIndex < index);
     });
   }
 
@@ -585,12 +561,13 @@ const audioQualities = [
 
     setStatus(successMessage, 'success');
 
-    videoPreview?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    videoPreview?.scrollIntoView({ behavior: 'auto', block: 'center' });
 
     updateSummary();
   }
 
   async function analyzeVideo() {
+    if (preparing || analysis) return;
     const url = urlInput?.value.trim();
 
     if (!sourceName(url)) {
@@ -604,6 +581,9 @@ const audioQualities = [
       'loading'
     );
 
+    const request = new AbortController();
+    analysis = request;
+    const timeout = setTimeout(() => request.abort(new DOMException('Timed out', 'TimeoutError')), 60000);
     setAnalyzing(true);
 
     if (videoPreview) videoPreview.hidden = true;
@@ -614,6 +594,7 @@ const audioQualities = [
 
     try {
       const response = await apiFetch('/api/info', {
+        signal: request.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -625,25 +606,27 @@ const audioQualities = [
       });
 
       if (!response.ok) {
-        const message = await readApiError(response, 'Could not analyze this video.');
-        throw new Error(message);
+        if (analysis === request) setStatus(responseMessage(response.status, 'Could not analyze this link. Check that it points to a public video.'), 'error');
+        return;
       }
 
       const data = await response.json();
-      showPreview(data);
+      if (analysis === request) showPreview(data);
     } catch (error) {
-      setStatus(
-        getFriendlyNetworkError(error, 'Video analysis failed. Check backend terminal.'),
-        'error'
-      );
+      if (analysis === request) {
+        setStatus(requestMessage(request.signal.reason || error, 'Could not analyze this video. Check the link and try again.'), 'error');
+      }
     } finally {
-      setAnalyzing(false);
+      clearTimeout(timeout);
+      if (analysis === request) {
+        analysis = null;
+        setAnalyzing(false);
+      }
     }
   }
 
   function startPreparingState(payload) {
-    clearInterval(progressTimer);
-    resetSteps();
+    if (loader) loader.hidden = false;
 
     if (downloadState) downloadState.hidden = false;
 
@@ -661,19 +644,7 @@ const audioQualities = [
         'Please keep this tab open. The browser download will start automatically after preparation.';
     }
 
-    if (progressFill) progressFill.style.width = '10%';
-
-    let progress = 10;
-
-    progressTimer = setInterval(() => {
-      progress = Math.min(progress + Math.random() * 8 + 3, 90);
-
-      if (progressFill) progressFill.style.width = `${progress}%`;
-      if (progress > 35) activateStep(1);
-      if (progress > 72) activateStep(2);
-    }, 620);
-
-    downloadState?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    downloadState?.scrollIntoView({ behavior: 'auto', block: 'center' });
   }
 
   function buildDownloadUrl(downloadUrl) {
@@ -687,27 +658,22 @@ const audioQualities = [
   }
 
   function finishPreparingState(downloadUrl, filename) {
-    clearInterval(progressTimer);
-
-    activateStep(2);
-
-    if (progressFill) progressFill.style.width = '100%';
-    if (stateTitle) stateTitle.textContent = 'Download is ready';
-
     const finalUrl = buildDownloadUrl(downloadUrl);
+    if (loader) loader.hidden = true;
+    if (stateTitle) stateTitle.textContent = 'Download is ready';
     const safeName = filename || (getFormat() === 'mp3' ? 'audio.mp3' : 'video.mp4');
 
     if (stateMessage) {
       stateMessage.innerHTML = '';
 
       const messageText = document.createTextNode(
-        'Your browser download has started. Check the Downloads section in Chrome or your browser. '
+        'Your file is ready. '
       );
 
       const manualLink = document.createElement('a');
       manualLink.href = finalUrl;
       manualLink.download = safeName;
-      manualLink.textContent = 'Click here if it does not start.';
+      manualLink.textContent = 'Download manually if it does not start.';
       manualLink.rel = 'noopener';
 
       stateMessage.appendChild(messageText);
@@ -726,20 +692,17 @@ const audioQualities = [
   }
 
   function showDownloadError(message) {
-    clearInterval(progressTimer);
+    if (loader) loader.hidden = true;
 
     if (downloadState) downloadState.hidden = false;
-    if (progressFill) progressFill.style.width = '0%';
     if (statePlatform) statePlatform.textContent = 'Download failed';
     if (stateTitle) stateTitle.textContent = 'Could not prepare this file';
     if (stateMessage) stateMessage.textContent = message;
 
-    prepareSteps.forEach((step) => {
-      step.classList.remove('active', 'done');
-    });
   }
 
   async function prepareDownload() {
+    if (preparing || analysis) return;
     const payload = {
       url: urlInput?.value.trim(),
       format: getFormat(),
@@ -760,6 +723,7 @@ const audioQualities = [
     }
 
     updateSummary();
+    preparing = true;
     startPreparingState(payload);
     setControlsDisabled(true);
 
@@ -774,22 +738,23 @@ const audioQualities = [
       });
 
       if (!response.ok) {
-        const message = await readApiError(response, 'Could not prepare download.');
-        throw new Error(message);
+        showDownloadError(responseMessage(response.status, 'Could not prepare this format. Try another quality or check the link.'));
+        return;
       }
 
       const data = await response.json();
 
       if (!data.downloadUrl) {
-        throw new Error('Backend prepared the file but did not return a download URL.');
+        throw new Error('Missing download URL');
       }
 
       finishPreparingState(data.downloadUrl, data.filename);
     } catch (error) {
       showDownloadError(
-        getFriendlyNetworkError(error, 'Download failed. Check backend terminal for details.')
+        requestMessage(error, 'The file could not be downloaded. Analyze the link again or try another format.')
       );
     } finally {
+      preparing = false;
       setControlsDisabled(false);
 
       if (downloadLabel) downloadLabel.textContent = 'Download Now';
@@ -797,12 +762,8 @@ const audioQualities = [
   }
 
   urlInput?.addEventListener('input', () => {
-    analyzedVideo = null;
-
-    if (videoPreview) videoPreview.hidden = true;
-
-    resetQualitySizes();
-    setStatus(detectPlatform(urlInput.value), 'idle');
+    invalidateAnalysis(detectPlatform(urlInput.value));
+    updateSummary();
   });
 
   formatRadios.forEach((radio) => {
@@ -870,7 +831,7 @@ const audioQualities = [
 
   changeQualityBtn?.addEventListener('click', () => {
     const target = getFormat() === 'mp3' ? '#audioQualityPanel' : '#qualityActions';
-    document.querySelector(target)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector(target)?.scrollIntoView({ behavior: 'auto', block: 'center' });
   });
 
   previewThumb?.addEventListener('error', showThumbnailFallback);

@@ -32,7 +32,7 @@ import { platforms, site } from '../data/site.js';
       {platforms.map((platform) => (
         <a href={platform.slug}>{platform.name}</a>
       ))}
-      <a href="/">All supported sites</a>
+      <a href="/#platforms">All supported sites</a>
     </div>
 
     <div>
@@ -46,7 +46,7 @@ import { platforms, site } from '../data/site.js';
 
     <div>
       <h3>Get started</h3>
-      <p>Paste any public video URL and download in seconds.</p>
+      <p>Paste a public link from a listed platform to check available formats.</p>
 
       <p class="footer-email">
         Email:
@@ -58,7 +58,7 @@ import { platforms, site } from '../data/site.js';
   </div>
 
   <div class="container footer-bottom">
-    <p>© 2026 FreeVideo.in. All rights reserved.</p>
+    <p>© {new Date().getFullYear()} FreeVideo.in. All rights reserved.</p>
     <p>freevideo.in</p>
   </div>
 </footer>
