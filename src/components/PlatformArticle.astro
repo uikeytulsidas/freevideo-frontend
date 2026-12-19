@@ -23,7 +23,7 @@ const { platform } = Astro.props;
         <li>Paste the link into the downloader field above and pick MP4 video or MP3 audio.</li>
         <li>Select your preferred quality — from 240p up to 2K, 4K or 8K when the source video provides it.</li>
         <li>Click Analyze Video to preview the title, thumbnail, duration and size for each available quality.</li>
-        <li>Press Download Now. The file is prepared by your server and saved directly to your device.</li>
+        <li>Press Download Now. Keep the tab open while the file is prepared. If the download does not start, use the manual link.</li>
       </ol>
 
       <h2 id="formats">What quality and formats does the {platform.heroTitle} support?</h2>
@@ -36,7 +36,7 @@ const { platform } = Astro.props;
       <p>You may only download videos you own or have explicit permission to download. Downloading copyrighted content without authorization may violate platform terms and copyright law. Respect creators and use this service responsibly.</p>
 
       <h2 id="privacy">Does the {platform.heroTitle} store my videos or personal data?</h2>
-      <p>No. The frontend does not store videos. Your backend should process the URL on demand to fetch public video information and then discard it. Do not keep copies of downloads, browsing history or personal information unless you clearly disclose it and have a lawful reason.</p>
+      <p>We process the link you submit and may create temporary files while preparing your download. For details about files and server logs, see the <a href="/privacy-policy/">Privacy Policy</a>.</p>
 
       <h2 id="unsupported">What {platform.shortName} content is not supported?</h2>
       <p>DRM-protected videos, private videos, members-only content, deleted content and login-only pages are not supported. If a video requires an account, payment or special permission to view, this downloader should not access or bypass those restrictions.</p>

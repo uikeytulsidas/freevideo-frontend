@@ -165,7 +165,7 @@ export const platforms = [
     faq: [
       ['How do I download an Instagram Reel?', 'Copy the Reel link from Instagram, paste it into the downloader, select MP4, and click Download.'],
       ['Can I download private Instagram videos?', 'No. Private, login-only and restricted content is not supported.'],
-      ['Does this add a watermark?', 'No. The frontend does not add any watermark to the file. The final file depends on the source content and backend output.'],
+      ['Does this add a watermark?', 'FreeVideo does not add a watermark. Existing marks in the original video may remain.'],
       ['Are Instagram stories supported?', 'Only public content that can be accessed without login should be processed.'],
     ],
   },
@@ -203,8 +203,8 @@ export const platforms = [
     faq: [
       ['How do I download a Twitter/X video?', 'Copy the X post link containing a public video, paste it above, and click Download.'],
       ['Can I download videos from protected accounts?', 'No. Protected accounts and login-only posts are not supported.'],
-      ['Can I download GIFs?', 'If the backend detects a public video/GIF media stream, it can prepare a downloadable file.'],
-      ['Do I need to install an extension?', 'No. The downloader runs in your browser and uses your backend API.'],
+      ['Can I download GIFs?', 'Some animated posts contain a video stream. Analyze the post to check whether a video is available.'],
+      ['Do I need to install an extension?', 'No. The downloader runs in your browser.'],
     ],
   },
   {
@@ -218,11 +218,11 @@ export const platforms = [
     seoDescription: 'Download public Dailymotion videos online as MP4. Paste a link, choose quality and save quickly.',
     icon: 'D',
     color: 'cyan',
-    about: 'The Dailymotion Video Downloader is built for downloading public Dailymotion videos you own or have permission to use. Paste a link, choose your format and let the backend fetch available formats from the public video.',
+    about: 'The Dailymotion Video Downloader is built for downloading public Dailymotion videos you own or have permission to use. Paste a link, choose your format and check which formats are available.',
     faq: [
       ['How do I download a Dailymotion video?', 'Copy a public Dailymotion video URL, paste it into the downloader, choose MP4 and click Download.'],
       ['Which quality can I download?', 'Quality depends on the source video. MP4 download support can go up to 4K or 8K when available.'],
-      ['Can I convert Dailymotion to MP3?', 'Yes, select MP3 Audio if your backend supports audio extraction for the public video.'],
+      ['Can I convert Dailymotion to MP3?', 'Select MP3 Audio and analyze the link to check whether the video has an available audio track.'],
       ['Is DRM content supported?', 'No. DRM-protected or restricted content is not supported.'],
     ],
   },
@@ -240,9 +240,9 @@ export const platforms = [
     about: 'The Reddit Video Downloader helps save public video posts from Reddit as MP4 files. Paste the post URL and download the available public media. Private communities, deleted posts and login-only content are not supported.',
     faq: [
       ['How do I download a Reddit video?', 'Copy the Reddit post URL, paste it into the downloader, choose MP4 and click Download.'],
-      ['Does it include audio?', 'If the backend can combine the public video and audio streams, it can prepare an MP4 with sound.'],
+      ['Does it include audio?', 'An MP4 can include sound when the original post provides an accessible audio track.'],
       ['Can I download private subreddit videos?', 'No. Only public Reddit posts are supported.'],
-      ['Are saved files watermarked?', 'No watermark is added by this frontend. Output depends on the original source and backend processing.'],
+      ['Are saved files watermarked?', 'FreeVideo does not add watermarks. Any watermark in the original video may remain.'],
     ],
   },
   ...additionalPlatforms,
