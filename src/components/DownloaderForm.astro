@@ -1,15 +1,7 @@
 ---
-const apiCandidates = JSON.stringify(
-  [
-    import.meta.env.PUBLIC_API_URL,
-    import.meta.env.PUBLIC_RENDER_API_URL,
-    import.meta.env.PUBLIC_API_BASE_URL,
-    import.meta.env.DEV && 'http://localhost:5000',
-  ]
-    .filter(Boolean)
-    .map((url) => String(url).replace(/\/$/, ''))
-);
-
+const apiBase = import.meta.env.PUBLIC_API_URL || import.meta.env.PUBLIC_API_BASE_URL ||
+  (import.meta.env.DEV ? 'http://localhost:5000' : 'https://api.freevideo.in');
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 const { defaultFormat = 'mp4' } = Astro.props;
 const isMp3Default = defaultFormat === 'mp3';
 
@@ -35,7 +27,7 @@ const audioQualities = [
 <section
   class="downloader-card vd-style-downloader"
   id="downloader"
-  data-api-candidates={apiCandidates}
+  data-api-base={apiBase}
 >
   <form class="vd-search-card" id="downloadForm">
     <div class="url-line">
@@ -63,6 +55,13 @@ const audioQualities = [
       <span class="status-dot" id="statusDot"></span>
       <p class="detect-line" id="detectLine" role="status">Paste a public video URL to continue.</p>
     </div>
+
+    {siteKey && (
+      <div class="verification">
+        <div class="cf-turnstile" data-sitekey={siteKey} data-action="analyze" data-size="flexible"></div>
+        <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+      </div>
+    )}
 
     <div class="vd-options-grid">
       <div class="option-panel format-panel-vd">
@@ -203,51 +202,14 @@ const audioQualities = [
 <script>
   const card = document.querySelector('#downloader');
 
-  let apiCandidates = [];
-  try {
-    apiCandidates = JSON.parse(card?.getAttribute('data-api-candidates') || '[]');
-  } catch {
-    apiCandidates = [];
-  }
+  const activeApiBaseUrl = card?.getAttribute('data-api-base') || window.location.origin;
+  const verification = card?.querySelector('.cf-turnstile');
 
-  apiCandidates = apiCandidates
-    .filter(Boolean)
-    .map((url) => String(url).replace(/\/$/, ''));
-
-  if (!apiCandidates.length) {
-    apiCandidates = [window.location.origin];
-  }
-
-  let activeApiBaseUrl = apiCandidates[0];
-
-  function joinApiUrl(baseUrl, path) {
-    return `${String(baseUrl).replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
-  }
-
-  function isRetryableStatus(status) {
-    return [502, 503, 504, 520, 521, 522, 523, 524].includes(status);
-  }
-
-  async function apiFetch(path, options = {}) {
-    let lastError;
-
-    for (const baseUrl of apiCandidates) {
-      try {
-        const response = await fetch(joinApiUrl(baseUrl, path), options);
-
-        if (response.ok || !isRetryableStatus(response.status)) {
-          activeApiBaseUrl = baseUrl;
-          return response;
-        }
-
-        lastError = new Error(`API ${baseUrl} returned ${response.status}`);
-      } catch (error) {
-        if (options.signal?.aborted) throw error;
-        lastError = error;
-      }
-    }
-
-    throw lastError || new Error('Backend is not reachable.');
+  function apiFetch(path, options) {
+    // Do not replay single-use tokens or expensive POSTs on a second host.
+    return fetch(new URL(path, activeApiBaseUrl), {
+      ...options, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer',
+    });
   }
 
   const form = document.querySelector('#downloadForm');
@@ -488,6 +450,7 @@ const audioQualities = [
   }
 
   function responseMessage(status, fallback) {
+    if (status === 403) return 'Verification expired or failed. Please analyze the link again.';
     if (status === 429) return 'Too many requests. Wait a moment before trying again.';
     if (status >= 500) return 'The service is temporarily unavailable. Please try again later.';
     return fallback;
@@ -581,6 +544,12 @@ const audioQualities = [
       'loading'
     );
 
+    const turnstileToken = verification?.querySelector('input[name="cf-turnstile-response"]')?.value;
+    if (verification && !turnstileToken) {
+      setStatus('Complete the verification below before analyzing. If it does not load, refresh this page.', 'error');
+      verification.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const request = new AbortController();
     analysis = request;
     const timeout = setTimeout(() => request.abort(new DOMException('Timed out', 'TimeoutError')), 60000);
@@ -599,6 +568,7 @@ const audioQualities = [
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url,
+          turnstileToken,
           format: getFormat(),
           quality: selectedQuality,
           audioQuality: selectedAudioQuality,
@@ -618,6 +588,7 @@ const audioQualities = [
       }
     } finally {
       clearTimeout(timeout);
+      if (verification && window.turnstile) window.turnstile.reset(verification);
       if (analysis === request) {
         analysis = null;
         setAnalyzing(false);
@@ -723,6 +694,7 @@ const audioQualities = [
     }
 
     updateSummary();
+    payload.downloadTicket = analyzedVideo.downloadTicket;
     preparing = true;
     startPreparingState(payload);
     setControlsDisabled(true);
@@ -754,6 +726,13 @@ const audioQualities = [
         requestMessage(error, 'The file could not be downloaded. Analyze the link again or try another format.')
       );
     } finally {
+      if (payload.downloadTicket) {
+        analyzedVideo = null;
+        if (videoPreview) videoPreview.hidden = true;
+        resetQualitySizes();
+        updateSummary();
+        setStatus('Analyze again to prepare another file.', 'idle');
+      }
       preparing = false;
       setControlsDisabled(false);
 
