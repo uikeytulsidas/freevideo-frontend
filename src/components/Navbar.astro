@@ -1,70 +1,134 @@
 ---
 import { platforms } from '../data/site.js';
+
+const featured = ['Instagram', 'Facebook', 'TikTok', 'Pinterest', 'Snapchat', 'Twitter/X'];
+const primary = featured.flatMap(name => platforms.filter(p => p.shortName === name));
+const more = platforms.filter(p => !featured.includes(p.shortName));
+const current = (slug: string) => Astro.url.pathname.replace(/\/$/, '') === slug.replace(/\/$/, '');
+const label = (name: string) => name === 'Twitter/X' ? 'X (Twitter)' : name;
 ---
 <header class="site-header">
   <div class="container nav-wrap">
     <a href="/" class="brand" aria-label="FreeVideo.in home">
-  <img
-    src="/assets/freevideo-logo.png"
-    alt="FreeVideo.in logo"
-    class="brand-logo"
-    width="42"
-    height="42"
-  />
-  <span class="brand-name">FreeVideo.in</span>
-</a>
-
-    <button class="nav-toggle" type="button" aria-label="Toggle menu" aria-expanded="false">
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
-
-    <nav class="main-nav" aria-label="Main navigation">
-      {platforms.slice(0, 3).map((platform) => (
-        <a href={platform.slug}>{platform.shortName} Downloader</a>
+      <img src="/assets/freevideo-logo.png" alt="" class="brand-logo" width="42" height="42" />
+      <span class="brand-name">FreeVideo.in</span>
+    </a>
+    <nav class="desktop" aria-label="Video downloaders">
+      {primary.map(p => (
+        <a href={p.slug} aria-current={current(p.slug) ? 'page' : undefined}>{label(p.shortName)}</a>
       ))}
-      <div class="nav-dropdown">
-        <button type="button" class="dropdown-btn"><span data-i18n="nav.more">More</span> <span>⌄</span></button>
-        <div class="dropdown-panel">
-          {platforms.slice(3).map((platform) => (
-            <a href={platform.slug} class="dropdown-item">
-              <span class={`mini-icon ${platform.color}`}>{platform.icon}</span>
-              <span>
-                <strong>{platform.name}</strong>
-                <small>{platform.tagline}</small>
-              </span>
+      <details class="nav-picker">
+        <summary class:list={{ selected: more.some(p => current(p.slug)) }}>
+          More platforms
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </summary>
+        <div class="panel">
+          {more.map(p => (
+            <a href={p.slug} aria-current={current(p.slug) ? 'page' : undefined}>
+              <span class={`mini-icon ${p.color}`} aria-hidden="true">{p.icon}</span>
+              {p.shortName}
             </a>
           ))}
         </div>
-      </div>
+      </details>
     </nav>
+    <details class="nav-picker mobile">
+      <summary>
+        Menu
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </summary>
+      <nav class="panel" aria-label="Video downloaders">
+        <strong>Video downloaders</strong>
+        {[...primary, ...more].map(p => (
+          <a href={p.slug} aria-current={current(p.slug) ? 'page' : undefined}>
+            <span class={`mini-icon ${p.color}`} aria-hidden="true">{p.icon}</span>
+            {label(p.shortName)}
+          </a>
+        ))}
+      </nav>
+    </details>
   </div>
 </header>
 
-<div class="mobile-drawer" aria-hidden="true">
-  <div class="drawer-inner">
-    <p class="drawer-title" data-i18n="nav.menu">Menu</p>
-    {platforms.map((platform) => <a href={platform.slug}>{platform.name}</a>)}
-  </div>
-</div>
+<style>
+  .desktop, summary, .panel a { display: flex; align-items: center; }
+  .desktop { gap: clamp(2px, .45vw, 8px); }
+  .desktop > a, summary, .panel a {
+    font-size: .925rem;
+    font-weight: 650;
+    line-height: 1.3;
+    padding: 12px 10px;
+    border-radius: 10px;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .nav-picker { position: relative; }
+  summary {
+    gap: 8px;
+    padding-inline: 14px;
+    list-style: none;
+    cursor: pointer;
+    color: #116347;
+    background: #edf9f3;
+    border: 1px solid #c9eadb;
+  }
+  summary::-webkit-details-marker { display: none; }
+  .desktop details[open] svg { transform: rotate(180deg); }
+  .desktop > a:hover, .panel a:hover, summary:hover { background: #f0f5f7; color: #155e47; }
+  .desktop > a[aria-current], .panel a[aria-current], summary.selected {
+    background: #dff6eb;
+    color: #075c40;
+    box-shadow: inset 0 -2px #119568;
+  }
+  a:focus-visible, summary:focus-visible { outline: 3px solid #087959; outline-offset: 2px; }
+  .panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: 246px;
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: white;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, .14);
+  }
+  .panel a { gap: 10px; padding: 8px 10px; }
+  .mini-icon { width: 30px; height: 30px; border-radius: 9px; }
+  .mobile { display: none; }
+  @media (max-width: 1040px) {
+    .desktop { display: none; }
+    .mobile { display: block; }
+    .mobile .panel { width: min(390px, 100vw - 32px); }
+    .mobile strong { display: block; color: var(--muted); font-size: .82rem; padding: 10px; }
+    .mobile[open] summary { background: #dff6eb; }
+  }
+</style>
 
 <script>
-  const toggle = document.querySelector('.nav-toggle');
-  const drawer = document.querySelector('.mobile-drawer');
-  const drawerLinks = document.querySelectorAll('.mobile-drawer a');
-
-  toggle?.addEventListener('click', () => {
-    const open = document.body.classList.toggle('drawer-open');
-    toggle.setAttribute('aria-expanded', String(open));
-    drawer?.setAttribute('aria-hidden', String(!open));
-  });
-
-  drawerLinks.forEach((link) => {
-    link.addEventListener('click', () => {
-      document.body.classList.remove('drawer-open');
-      toggle?.setAttribute('aria-expanded', 'false');
-      drawer?.setAttribute('aria-hidden', 'true');
+  const pickers = document.querySelectorAll<HTMLDetailsElement>('.nav-picker');
+  function closeMenus() {
+    pickers.forEach(picker => { picker.open = false; });
+  }
+  for (const event of ['click', 'focusin']) {
+    document.addEventListener(event, e => {
+      if (e.target instanceof Node && !Array.from(pickers).some(p => p.contains(e.target as Node))) closeMenus();
+    });
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    pickers.forEach(picker => {
+      if (!picker.open) return;
+      picker.open = false;
+      picker.querySelector('summary')?.focus();
     });
   });
+  window.matchMedia('(max-width: 1040px)').addEventListener('change', closeMenus);
 </script>
