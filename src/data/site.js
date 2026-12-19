@@ -4,7 +4,7 @@ export const site = {
   tagline: 'FreeVideo.in is a fast, free and private multi-platform video downloader.',
   description:
     'FreeVideo.in lets you save public videos from 11 listed platforms — MP4 up to 8K when the source video provides it.',
-  contactEmail: 'support@freevideo.in',
+  contactEmail: 'bumpypeaks@gmail.com',
   copyrightEmail: 'copyright@freevideo.in',
 };
 
