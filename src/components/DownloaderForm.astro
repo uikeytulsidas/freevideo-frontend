@@ -199,6 +199,19 @@ const audioQualities = [
   </div>
 </section>
 
+<style>
+  .detect-line.notice-error {
+    background: #fff7e5;
+    border: 1px solid #f3ce86;
+    color: #783c08;
+    border-radius: 10px;
+    padding: 10px 14px;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+</style>
+
 <script>
   const card = document.querySelector('#downloader');
 
@@ -439,7 +452,10 @@ const audioQualities = [
   }
 
   function setStatus(message, type = 'idle') {
-    if (detectLine) detectLine.textContent = message;
+    if (detectLine) {
+      detectLine.textContent = message;
+      detectLine.classList.toggle('notice-error', type === 'error');
+    }
     statusDot?.setAttribute('data-status', type);
   }
 
@@ -449,9 +465,26 @@ const audioQualities = [
     return fallback;
   }
 
+  async function rateLimitMessage(response) {
+    const details = await response.json().catch(() => null);
+    const label = details?.scope === 'analysis' ? 'Video analysis'
+      : details?.scope === 'download' ? 'Download' : 'Request';
+    const count = details?.limit;
+    const minutes = details?.windowMinutes;
+    const quota = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(minutes) && minutes > 0
+      ? ` (${count} per ${minutes} minutes on this connection)` : '';
+    const retry = response.headers.get('Retry-After')?.trim();
+    const now = Date.now();
+    const until = retry && /^\d+$/.test(retry) ? now + Number(retry) * 1000 : Date.parse(retry || '');
+    const time = new Date(until);
+    const advice = until > now && Number.isFinite(time.getTime())
+      ? `Try again at ${time.toLocaleTimeString()} (your local time).`
+      : 'Please wait a few minutes before trying again.';
+    return `${label} limit reached${quota}. ${advice}`;
+  }
+
   function responseMessage(status, fallback) {
     if (status === 403) return 'Verification expired or failed. Please analyze the link again.';
-    if (status === 429) return 'Too many requests. Wait a moment before trying again.';
     if (status >= 500) return 'The service is temporarily unavailable. Please try again later.';
     return fallback;
   }
@@ -576,7 +609,10 @@ const audioQualities = [
       });
 
       if (!response.ok) {
-        if (analysis === request) setStatus(responseMessage(response.status, 'Could not analyze this link. Check that it points to a public video.'), 'error');
+        const message = response.status === 429
+          ? await rateLimitMessage(response)
+          : responseMessage(response.status, 'Could not analyze this link. Check that it points to a public video.');
+        if (analysis === request) setStatus(message, 'error');
         return;
       }
 
@@ -695,6 +731,7 @@ const audioQualities = [
 
     updateSummary();
     payload.downloadTicket = analyzedVideo.downloadTicket;
+    let limitMessage = '';
     preparing = true;
     startPreparingState(payload);
     setControlsDisabled(true);
@@ -710,7 +747,14 @@ const audioQualities = [
       });
 
       if (!response.ok) {
-        showDownloadError(responseMessage(response.status, 'Could not prepare this format. Try another quality or check the link.'));
+        if (response.status === 429) {
+          limitMessage = await rateLimitMessage(response);
+          if (downloadState) downloadState.hidden = true;
+          setStatus(limitMessage, 'error');
+          detectLine?.scrollIntoView({ block: 'center' });
+        } else {
+          showDownloadError(responseMessage(response.status, 'Could not prepare this format. Try another quality or check the link.'));
+        }
         return;
       }
 
@@ -731,7 +775,7 @@ const audioQualities = [
         if (videoPreview) videoPreview.hidden = true;
         resetQualitySizes();
         updateSummary();
-        setStatus('Analyze again to prepare another file.', 'idle');
+        if (!limitMessage) setStatus('Analyze again to prepare another file.', 'idle');
       }
       preparing = false;
       setControlsDisabled(false);
