@@ -450,12 +450,24 @@ const audioQualities = [
     ['Twitter/X', 'twitter.com', 'x.com'],
     ['Dailymotion', 'dailymotion.com', 'dai.ly'],
     ['Reddit', 'reddit.com', 'redd.it'],
+    ['Pinterest', 'pinterest.com', 'pin.it'],
+    ['TikTok', 'tiktok.com'],
+    ['Snapchat', 'snapchat.com'],
+    ['LinkedIn', 'linkedin.com'],
+    ['Threads', 'threads.com', 'threads.net'],
+    ['Twitch', 'twitch.tv'],
   ];
 
   function sourceName(value) {
     try {
       const url = new URL(value);
       if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+      if (url.hostname === 'twitch.tv' || url.hostname.endsWith('.twitch.tv')) {
+        const clip = url.hostname === 'clips.twitch.tv'
+          ? /^\/[\w-]+\/?$/
+          : /^\/[\w-]+\/clip\/[\w-]+\/?$/;
+        if (!clip.test(url.pathname)) return null;
+      }
       return sources.find(([, ...domains]) => domains.some((domain) =>
         url.hostname === domain || url.hostname.endsWith('.' + domain)
       ))?.[0] || null;
@@ -583,7 +595,7 @@ const audioQualities = [
 
     if (!sourceName(url)) {
       urlInput?.focus();
-      setStatus('Use a public HTTPS video link from Instagram, Facebook, X, Dailymotion or Reddit.', 'error');
+      setStatus('Use a public HTTPS video link from one of the listed platforms.', 'error');
       return;
     }
 
@@ -737,7 +749,7 @@ const audioQualities = [
 
     if (!sourceName(payload.url)) {
       urlInput?.focus();
-      setStatus('Use a public HTTPS video link from Instagram, Facebook, X, Dailymotion or Reddit.', 'error');
+      setStatus('Use a public HTTPS video link from one of the listed platforms.', 'error');
       return;
     }
 

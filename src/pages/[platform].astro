@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import Stats from '../components/Stats.astro';
+import PlatformArticle from '../components/PlatformArticle.astro';
+import PlatformCards from '../components/PlatformCards.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Features from '../components/Features.astro';
+import QualitySection from '../components/QualitySection.astro';
+import FAQ from '../components/FAQ.astro';
+import LegalNotice from '../components/LegalNotice.astro';
+import { additionalPlatforms } from '../data/site.js';
+
+export function getStaticPaths() {
+  return additionalPlatforms.map((platform) => ({
+    params: { platform: platform.slug.slice(1, -1) },
+    props: { platform },
+  }));
+}
+
+const { platform } = Astro.props;
+---
+<BaseLayout title={platform.seoTitle} description={platform.seoDescription}>
+  <Hero eyebrow={platform.tagline} title={platform.heroTitle} description={platform.heroDescription} badges={[platform.name, 'MP4 Video', 'Public posts only']} />
+  <Stats />
+  <PlatformArticle platform={platform} />
+  <PlatformCards exclude={platform.slug} />
+  <HowItWorks />
+  <Features />
+  <QualitySection />
+  <FAQ title={`${platform.heroTitle} FAQ`} subtitle={`Common questions about downloading ${platform.shortName} videos.`} items={platform.faq} />
+  <LegalNotice />
+</BaseLayout>
