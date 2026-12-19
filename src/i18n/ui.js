@@ -12,9 +12,6 @@ export const languages = {
 
 export const translations = {
   en: {
-    'nav.youtube': 'YouTube Downloader',
-    'nav.mp3': 'YouTube to MP3',
-    'nav.mp4': 'YouTube to MP4',
     'nav.facebook': 'Facebook Video Downloader',
     'nav.more': 'More',
     'nav.platforms': 'More platforms',
@@ -61,9 +58,6 @@ export const translations = {
     'state.starting': 'Starting download',
   },
   hi: {
-    'nav.youtube': 'यूट्यूब डाउनलोडर',
-    'nav.mp3': 'यूट्यूब से MP3',
-    'nav.mp4': 'यूट्यूब से MP4',
     'nav.facebook': 'फेसबुक वीडियो डाउनलोडर',
     'nav.more': 'और देखें',
     'nav.platforms': 'अन्य प्लेटफॉर्म',
@@ -110,9 +104,6 @@ export const translations = {
     'state.starting': 'डाउनलोड शुरू हो रहा है',
   },
   es: {
-    'nav.youtube': 'Descargador de YouTube',
-    'nav.mp3': 'YouTube a MP3',
-    'nav.mp4': 'YouTube a MP4',
     'nav.facebook': 'Descargador de Facebook',
     'nav.more': 'Más',
     'nav.platforms': 'Más plataformas',
@@ -157,9 +148,6 @@ export const translations = {
     'state.starting': 'Iniciando descarga',
   },
   fr: {
-    'nav.youtube': 'Téléchargeur YouTube',
-    'nav.mp3': 'YouTube vers MP3',
-    'nav.mp4': 'YouTube vers MP4',
     'nav.facebook': 'Téléchargeur Facebook',
     'nav.more': 'Plus',
     'nav.platforms': 'Plus de plateformes',
@@ -204,9 +192,6 @@ export const translations = {
     'state.starting': 'Démarrage',
   },
   de: {
-    'nav.youtube': 'YouTube Downloader',
-    'nav.mp3': 'YouTube zu MP3',
-    'nav.mp4': 'YouTube zu MP4',
     'nav.facebook': 'Facebook Video Downloader',
     'nav.more': 'Mehr',
     'nav.platforms': 'Weitere Plattformen',
@@ -251,9 +236,6 @@ export const translations = {
     'state.starting': 'Download starten',
   },
   pt: {
-    'nav.youtube': 'Baixar YouTube',
-    'nav.mp3': 'YouTube para MP3',
-    'nav.mp4': 'YouTube para MP4',
     'nav.facebook': 'Baixar Facebook',
     'nav.more': 'Mais',
     'nav.platforms': 'Mais plataformas',
@@ -298,9 +280,6 @@ export const translations = {
     'state.starting': 'Iniciando download',
   },
   id: {
-    'nav.youtube': 'Pengunduh YouTube',
-    'nav.mp3': 'YouTube ke MP3',
-    'nav.mp4': 'YouTube ke MP4',
     'nav.facebook': 'Pengunduh Facebook',
     'nav.more': 'Lainnya',
     'nav.platforms': 'Platform lainnya',
