@@ -4,7 +4,7 @@ const apiCandidates = JSON.stringify(
     import.meta.env.PUBLIC_API_URL,
     import.meta.env.PUBLIC_RENDER_API_URL,
     import.meta.env.PUBLIC_API_BASE_URL,
-    'http://localhost:5000',
+    import.meta.env.DEV && 'http://localhost:5000',
   ]
     .filter(Boolean)
     .map((url) => String(url).replace(/\/$/, ''))
@@ -154,7 +154,7 @@ const audioQualities = [
 
   <div class="video-preview-card" id="videoPreview" hidden>
     <div class="preview-thumb" id="previewThumbWrap">
-      <img id="previewThumb" alt="Video thumbnail" loading="lazy" decoding="async" hidden />
+      <img id="previewThumb" referrerpolicy="no-referrer" alt="Video thumbnail" loading="lazy" decoding="async" hidden />
       <div class="thumb-placeholder" id="thumbFallback">
         <span>▶</span>
         <strong>Preview unavailable</strong>
@@ -222,7 +222,7 @@ const audioQualities = [
     .map((url) => String(url).replace(/\/$/, ''));
 
   if (!apiCandidates.length) {
-    apiCandidates = ['http://localhost:5000'];
+    apiCandidates = [window.location.origin];
   }
 
   let activeApiBaseUrl = apiCandidates[0];
@@ -444,18 +444,40 @@ const audioQualities = [
     });
   }
 
-  function detectPlatform(url) {
-    const value = String(url || '').toLowerCase();
+  const sources = [
+    ['Instagram', 'instagram.com'],
+    ['Facebook', 'facebook.com', 'fb.watch'],
+    ['Twitter/X', 'twitter.com', 'x.com'],
+    ['Dailymotion', 'dailymotion.com', 'dai.ly'],
+    ['Reddit', 'reddit.com', 'redd.it'],
+    ['Pinterest', 'pinterest.com', 'pin.it'],
+    ['TikTok', 'tiktok.com'],
+    ['Snapchat', 'snapchat.com'],
+    ['LinkedIn', 'linkedin.com'],
+    ['Threads', 'threads.com', 'threads.net'],
+    ['Twitch', 'twitch.tv'],
+  ];
 
-    if (value.includes('youtube.com') || value.includes('youtu.be')) return 'YouTube';
-    if (value.includes('instagram.com')) return 'Instagram';
-    if (value.includes('facebook.com') || value.includes('fb.watch')) return 'Facebook';
-    if (value.includes('twitter.com') || value.includes('x.com')) return 'Twitter/X';
-    if (value.includes('dailymotion.com') || value.includes('dai.ly')) return 'Dailymotion';
-    if (value.includes('reddit.com') || value.includes('redd.it')) return 'Reddit';
-    if (value.trim().length > 8) return 'Supported public website';
+  function sourceName(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+      if (url.hostname === 'twitch.tv' || url.hostname.endsWith('.twitch.tv')) {
+        const clip = url.hostname === 'clips.twitch.tv'
+          ? /^\/[\w-]+\/?$/
+          : /^\/[\w-]+\/clip\/[\w-]+\/?$/;
+        if (!clip.test(url.pathname)) return null;
+      }
+      return sources.find(([, ...domains]) => domains.some((domain) =>
+        url.hostname === domain || url.hostname.endsWith('.' + domain)
+      ))?.[0] || null;
+    } catch {
+      return null;
+    }
+  }
 
-    return 'Paste a public video URL to continue.';
+  function detectPlatform(value) {
+    return sourceName(value) || 'Paste a public HTTPS link from a listed platform.';
   }
 
   function setStatus(message, type = 'idle') {
@@ -571,9 +593,9 @@ const audioQualities = [
   async function analyzeVideo() {
     const url = urlInput?.value.trim();
 
-    if (!url) {
+    if (!sourceName(url)) {
       urlInput?.focus();
-      setStatus('Please paste a video URL first.', 'error');
+      setStatus('Use a public HTTPS video link from one of the listed platforms.', 'error');
       return;
     }
 
@@ -655,10 +677,13 @@ const audioQualities = [
   }
 
   function buildDownloadUrl(downloadUrl) {
-    if (!downloadUrl) return '';
-    if (/^https?:\/\//i.test(downloadUrl)) return downloadUrl;
-
-    return `${activeApiBaseUrl}${downloadUrl.startsWith('/') ? '' : '/'}${downloadUrl}`;
+    const base = new URL(activeApiBaseUrl, window.location.origin);
+    const file = new URL(downloadUrl, base.origin);
+    if (file.origin !== base.origin || file.username || file.password ||
+        !/^\/api\/file\/[^/]+$/.test(file.pathname)) {
+      throw new Error('Unexpected download address. Please try again.');
+    }
+    return file.href;
   }
 
   function finishPreparingState(downloadUrl, filename) {
@@ -722,9 +747,9 @@ const audioQualities = [
       audioQuality: selectedAudioQuality,
     };
 
-    if (!payload.url) {
+    if (!sourceName(payload.url)) {
       urlInput?.focus();
-      setStatus('Please paste a video URL first.', 'error');
+      setStatus('Use a public HTTPS video link from one of the listed platforms.', 'error');
       return;
     }
 

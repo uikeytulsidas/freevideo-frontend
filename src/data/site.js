@@ -3,50 +3,153 @@ export const site = {
    url: 'https://freevideo.in',
   tagline: 'FreeVideo.in is a fast, free and private multi-platform video downloader.',
   description:
-    'FreeVideo.in lets you save public videos from YouTube, Instagram, Facebook, X, Dailymotion and Reddit — MP4 up to 8K when the source video provides it.',
+    'FreeVideo.in lets you save public videos from 11 listed platforms — MP4 up to 8K when the source video provides it.',
   contactEmail: 'support@freevideo.in',
   copyrightEmail: 'copyright@freevideo.in',
 };
 
+export const additionalPlatforms = [
+  {
+    "name": "Pinterest Video Downloader",
+    "shortName": "Pinterest",
+    "slug": "/pinterest-video-downloader/",
+    "icon": "P",
+    "color": "red",
+    "tagline": "Check a public video Pin",
+    "heroTitle": "Pinterest Video Downloader",
+    "heroDescription": "Paste a public video Pin link to check available formats. Only save content when the platform and rights holder allow it.",
+    "seoTitle": "Pinterest Video Downloader | FreeVideo.in",
+    "seoDescription": "Open the individual Pin and copy its share link. A board collects many Pins and does not identify a single video.",
+    "about": "Open the individual Pin and copy its share link. A board collects many Pins and does not identify a single video.",
+    "faq": [
+      [
+        "Can I use an image Pin?",
+        "Only video Pins have a video stream. For a still image, use the options provided on the Pin."
+      ],
+      [
+        "Why might a public link fail?",
+        "Some posts have no accessible video stream. Availability depends on the source and the processing service. Do not submit private or restricted links."
+      ]
+    ]
+  },
+  {
+    "name": "TikTok Video Downloader",
+    "shortName": "TikTok",
+    "slug": "/tiktok-video-downloader/",
+    "icon": "♪",
+    "color": "dark",
+    "tagline": "Check a public TikTok video",
+    "heroTitle": "TikTok Video Downloader",
+    "heroDescription": "Paste a public TikTok video link to check available formats. Only save content when the platform and rights holder allow it.",
+    "seoTitle": "TikTok Video Downloader | FreeVideo.in",
+    "seoDescription": "Use Share on the individual video and select Copy link. Choose a post that the creator allows you to save.",
+    "about": "Use Share on the individual video and select Copy link. Choose a post that the creator allows you to save.",
+    "faq": [
+      [
+        "What if saving is disabled?",
+        "Respect the creator’s setting. Ask for an authorized copy instead of trying to override it."
+      ],
+      [
+        "Why might a public link fail?",
+        "Some posts have no accessible video stream. Availability depends on the source and the processing service. Do not submit private or restricted links."
+      ]
+    ]
+  },
+  {
+    "name": "Snapchat Video Downloader",
+    "shortName": "Snapchat",
+    "slug": "/snapchat-video-downloader/",
+    "icon": "S",
+    "color": "orange",
+    "tagline": "Check a public Spotlight video",
+    "heroTitle": "Snapchat Video Downloader",
+    "heroDescription": "Paste a public Spotlight video link to check available formats. Only save content when the platform and rights holder allow it.",
+    "seoTitle": "Snapchat Video Downloader | FreeVideo.in",
+    "seoDescription": "Copy the share link from a public Spotlight post. Private Snaps, chats and Memories are outside the scope of this tool.",
+    "about": "Copy the share link from a public Spotlight post. Private Snaps, chats and Memories are outside the scope of this tool.",
+    "faq": [
+      [
+        "Why did a shared link stop working?",
+        "The post may have expired or been removed. A link cannot restore unavailable content."
+      ],
+      [
+        "Why might a public link fail?",
+        "Some posts have no accessible video stream. Availability depends on the source and the processing service. Do not submit private or restricted links."
+      ]
+    ]
+  },
+  {
+    "name": "LinkedIn Video Downloader",
+    "shortName": "LinkedIn",
+    "slug": "/linkedin-video-downloader/",
+    "icon": "in",
+    "color": "blue",
+    "tagline": "Check a public LinkedIn video post",
+    "heroTitle": "LinkedIn Video Downloader",
+    "heroDescription": "Paste a public LinkedIn video post link to check available formats. Only save content when the platform and rights holder allow it.",
+    "seoTitle": "LinkedIn Video Downloader | FreeVideo.in",
+    "seoDescription": "Open the post menu and copy the link to the post containing the video. Check that the post is public and that you have permission to reuse it.",
+    "about": "Open the post menu and copy the link to the post containing the video. Check that the post is public and that you have permission to reuse it.",
+    "faq": [
+      [
+        "Can I save a LinkedIn Learning course?",
+        "No. Course material and posts restricted to members or connections are excluded."
+      ],
+      [
+        "Why might a public link fail?",
+        "Some posts have no accessible video stream. Availability depends on the source and the processing service. Do not submit private or restricted links."
+      ]
+    ]
+  },
+  {
+    "name": "Threads Video Downloader",
+    "shortName": "Threads",
+    "slug": "/threads-video-downloader/",
+    "icon": "@",
+    "color": "dark",
+    "tagline": "Check a public Threads video post",
+    "heroTitle": "Threads Video Downloader",
+    "heroDescription": "Paste a public Threads video post link to check available formats. Only save content when the platform and rights holder allow it.",
+    "seoTitle": "Threads Video Downloader | FreeVideo.in",
+    "seoDescription": "Copy the permalink of the post that contains the video. If a reply quotes another post, open the original before copying the link.",
+    "about": "Copy the permalink of the post that contains the video. If a reply quotes another post, open the original before copying the link.",
+    "faq": [
+      [
+        "Can I use a profile link?",
+        "Choose a single public post. A profile link does not tell the downloader which video to analyze."
+      ],
+      [
+        "Why might a public link fail?",
+        "Some posts have no accessible video stream. Availability depends on the source and the processing service. Do not submit private or restricted links."
+      ]
+    ]
+  },
+  {
+    "name": "Twitch Video Downloader",
+    "shortName": "Twitch",
+    "slug": "/twitch-video-downloader/",
+    "icon": "Tw",
+    "color": "purple",
+    "tagline": "Check a public Twitch clip",
+    "heroTitle": "Twitch Video Downloader",
+    "heroDescription": "Paste a public Twitch clip link to check available formats. Only save content when the platform and rights holder allow it.",
+    "seoTitle": "Twitch Video Downloader | FreeVideo.in",
+    "seoDescription": "Open a published clip and copy its share URL. Use a clip you created and have rights to save, or get the broadcaster’s permission.",
+    "about": "Open a published clip and copy its share URL. Use a clip you created and have rights to save, or get the broadcaster’s permission.",
+    "faq": [
+      [
+        "Can I record a live broadcast?",
+        "This page is for published clips. It does not offer live recording or access to subscriber-only broadcasts."
+      ],
+      [
+        "Why might a public link fail?",
+        "Some posts have no accessible video stream. Availability depends on the source and the processing service. Do not submit private or restricted links."
+      ]
+    ]
+  }
+];
+
 export const platforms = [
-  {
-    name: 'YouTube Video Downloader',
-    shortName: 'YouTube',
-    slug: '/youtube-video-downloader/',
-    tagline: 'Download YouTube videos in high quality',
-    heroTitle: 'YouTube Video Downloader',
-    heroDescription: 'Save YouTube videos as MP4 up to 4K or 8K when the original video provides it. Fast, ad-light and no sign-up.',
-    seoTitle: 'YouTube Video Downloader Online — Free & Fast',
-    seoDescription: 'Download public YouTube videos online as MP4 or MP3 in qualities from 240p up to 8K when available. No app, no sign-up, no videos stored.',
-    icon: '▶',
-    color: 'red',
-    about: 'The YouTube Video Downloader is a free online tool to save public YouTube videos as MP4 files. Paste the video URL, choose your format and quality from 240p up to 4K or 8K when the source provides it, then click Download. The backend prepares the selected file and starts the browser download automatically. No software, no login, no watermark.',
-    faq: [
-      ['How do I download a YouTube video?', 'Copy the YouTube video URL from your browser address bar or the share button, paste it into the field above, pick MP4 and your quality, then click Download. Keep the tab open while the file is prepared, then your browser download starts automatically.'],
-      ['What is the highest quality I can download?', 'You can download up to 4K or 8K when the original YouTube video provides those qualities. If the source video is only 480p or 720p, higher options will not be available.'],
-      ['Can I download YouTube playlists?', 'Playlist downloads are not supported on the free plan. You can download videos one URL at a time.'],
-      ['Do you store the YouTube videos I download?', 'No. The URL is processed to fetch video information and then discarded. We never store your videos or personal data.'],
-    ],
-  },
-  {
-    name: 'YouTube to MP3 Converter',
-    shortName: 'YouTube MP3',
-    slug: '/youtube-to-mp3/',
-    tagline: 'Convert YouTube videos to MP3 audio',
-    heroTitle: 'YouTube to MP3 Converter',
-    heroDescription: 'Extract MP3 audio from any public YouTube video. Free, fast and high-bitrate conversion.',
-    seoTitle: 'YouTube to MP3 Converter Online — Free & Fast',
-    seoDescription: 'Convert public YouTube videos to MP3 audio online. Paste a link, download audio quickly.',
-    icon: '♪',
-    color: 'pink',
-    about: 'The YouTube to MP3 Converter lets you extract MP3 audio from public YouTube videos in seconds. Paste the video URL, choose MP3 as the format and click Download. The backend prepares high-quality audio when permitted.',
-    faq: [
-      ['How do I convert YouTube to MP3?', 'Paste a public YouTube URL, select MP3 Audio, click Download, then let the browser save the prepared MP3 file.'],
-      ['Is this converter free?', 'Yes. MP3 conversion is free for public videos you own or have permission to download.'],
-      ['Can I choose audio quality?', 'The backend can select the best available audio stream and convert it to MP3. Final quality depends on the original video.'],
-      ['Is private or copyrighted music supported?', 'No. Only public videos you own or have permission to use are supported.'],
-    ],
-  },
   {
     name: 'Instagram Reels Downloader',
     shortName: 'Instagram',
@@ -82,7 +185,7 @@ export const platforms = [
       ['How do I download a Facebook video?', 'Copy the public Facebook video link, paste it above, choose MP4 and click Download.'],
       ['Can I download videos from private groups?', 'No. Private groups, login-only posts and restricted content are not supported.'],
       ['What quality is supported?', 'Available quality depends on the original public video. MP4 downloads can go up to 4K or 8K when the source provides those streams.'],
-      ['Is my data stored?', 'No. URLs are processed on demand and discarded after fetching public video information.'],
+      ['Is my data stored?', 'The service processes links and may create temporary files. See the Privacy Policy for details.'],
     ],
   },
   {
@@ -142,6 +245,7 @@ export const platforms = [
       ['Are saved files watermarked?', 'No watermark is added by this frontend. Output depends on the original source and backend processing.'],
     ],
   },
+  ...additionalPlatforms,
 ];
 
 export const qualities = [
@@ -157,8 +261,8 @@ export const qualities = [
 
 export const commonFaq = [
   ['Is this video downloader free to use?', 'Yes. Public videos can be downloaded as MP4 or MP3 with no sign-up. MP4 supports 240p through 8K when the original source provides those qualities.'],
-  ['Do you store my videos or personal data?', 'No. We never store the videos you download or personal data. URLs are processed to fetch video information and then discarded.'],
-  ['Which websites are supported?', 'YouTube, YouTube to MP3, Instagram Reels, Facebook, Twitter/X, Dailymotion and Reddit are supported, plus many other public video websites depending on backend support.'],
+  ['Do you store my videos or personal data?', 'The service processes links and may create temporary files. See the Privacy Policy for details.'],
+  ['Which websites are supported?', 'Check public links from Instagram, Facebook, X, Dailymotion, Reddit, Pinterest, TikTok, Snapchat, LinkedIn, Threads and Twitch. Availability varies by post.'],
   ['Can I download DRM-protected or private videos?', 'No. DRM-protected, private, members-only and login-only content is not supported. Only public videos you own or have permission to download should be used.'],
   ['What formats can I choose from?', 'MP4 video and MP3 audio are supported. For MP4 you can select 240p, 360p, 480p, 720p, 1080p, 1440p / 2K, 2160p / 4K and 4320p / 8K when available.'],
   ['Do I need to install any software?', 'No. Everything runs in your browser. Paste a URL, choose your format and quality, then click Download on mobile, tablet or desktop.'],

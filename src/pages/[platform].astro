@@ -9,11 +9,19 @@ import Features from '../components/Features.astro';
 import QualitySection from '../components/QualitySection.astro';
 import FAQ from '../components/FAQ.astro';
 import LegalNotice from '../components/LegalNotice.astro';
-import { platforms } from '../data/site.js';
-const platform = platforms.find((item) => item.slug === '/youtube-video-downloader/');
+import { additionalPlatforms } from '../data/site.js';
+
+export function getStaticPaths() {
+  return additionalPlatforms.map((platform) => ({
+    params: { platform: platform.slug.slice(1, -1) },
+    props: { platform },
+  }));
+}
+
+const { platform } = Astro.props;
 ---
 <BaseLayout title={platform.seoTitle} description={platform.seoDescription}>
-  <Hero eyebrow={platform.tagline} title={platform.heroTitle} description={platform.heroDescription} badges={[platform.name, 'MP4 & MP3', 'Up to 8K when available', 'No login']} />
+  <Hero eyebrow={platform.tagline} title={platform.heroTitle} description={platform.heroDescription} badges={[platform.name, 'MP4 Video', 'Public posts only']} />
   <Stats />
   <PlatformArticle platform={platform} />
   <PlatformCards exclude={platform.slug} />

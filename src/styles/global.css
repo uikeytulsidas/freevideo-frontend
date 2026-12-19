@@ -108,6 +108,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .main-nav > a:hover, .dropdown-btn:hover { color: var(--primary-dark); background: #ecfdf5; }
 .nav-dropdown { position: relative; }
 .dropdown-panel {
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
   position: absolute;
   top: calc(100% + 14px);
   right: 0;
@@ -581,6 +583,8 @@ li { margin: 8px 0; }
   .main-nav { display: none; }
   .nav-toggle { display: block; }
   .mobile-drawer {
+    max-height: calc(100dvh - 66px);
+    overflow-y: auto;
     display: block;
     position: fixed;
     inset: 66px 0 auto 0;
