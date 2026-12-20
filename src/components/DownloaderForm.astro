@@ -562,6 +562,60 @@ const audioQualities = [
     updateSummary();
   }
 
+  // A ticket is short-lived. Keep the exact options that were analyzed.
+  let renewAfter = 0;
+  function selection() {
+    return {
+      url: urlInput?.value.trim(),
+      format: getFormat(),
+      quality: selectedQuality,
+      audioQuality: selectedAudioQuality,
+    };
+  }
+
+  async function requestAnalysis(options, signal) {
+    const turnstileToken = verification?.querySelector('input[name="cf-turnstile-response"]')?.value;
+    if (verification && !turnstileToken) {
+      verification.scrollIntoView({ block: 'center' });
+      return { error: 'Complete verification and select Analyze Video again.' };
+    }
+    try {
+      const response = await apiFetch('/api/info', {
+        signal,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...options, turnstileToken }),
+      });
+      if (!response.ok) {
+        const error = response.status === 429
+          ? await rateLimitMessage(response)
+          : responseMessage(response.status, 'Could not analyze this link. Check that it points to a public video.');
+        return { error };
+      }
+      const info = await response.json();
+      if (!info?.downloadTicket) return { error: 'Could not verify this video. Please analyze it again.' };
+      return { info };
+    } finally {
+      if (verification && window.turnstile && !signal.aborted) window.turnstile.reset(verification);
+    }
+  }
+
+  function submitDownload(options, downloadTicket) {
+    return apiFetch('/api/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...options, downloadTicket }),
+    });
+  }
+
+  async function ticketRejected(response) {
+    if (response.status !== 403) return false;
+    const body = await response.json().catch(() => null);
+    // Support the existing API response while the two releases roll out.
+    return body?.code === 'DOWNLOAD_TICKET_INVALID' ||
+      (!body?.code && body?.message === 'Analyze this video again before downloading.');
+  }
+
   async function analyzeVideo() {
     if (preparing || analysis) return;
     const url = urlInput?.value.trim();
@@ -577,12 +631,6 @@ const audioQualities = [
       'loading'
     );
 
-    const turnstileToken = verification?.querySelector('input[name="cf-turnstile-response"]')?.value;
-    if (verification && !turnstileToken) {
-      setStatus('Complete the verification below before analyzing. If it does not load, refresh this page.', 'error');
-      verification.scrollIntoView({ block: 'nearest' });
-      return;
-    }
     const request = new AbortController();
     analysis = request;
     const timeout = setTimeout(() => request.abort(new DOMException('Timed out', 'TimeoutError')), 60000);
@@ -595,36 +643,17 @@ const audioQualities = [
     resetQualitySizes();
 
     try {
-      const response = await apiFetch('/api/info', {
-        signal: request.signal,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url,
-          turnstileToken,
-          format: getFormat(),
-          quality: selectedQuality,
-          audioQuality: selectedAudioQuality,
-        }),
-      });
-
-      if (!response.ok) {
-        const message = response.status === 429
-          ? await rateLimitMessage(response)
-          : responseMessage(response.status, 'Could not analyze this link. Check that it points to a public video.');
-        if (analysis === request) setStatus(message, 'error');
-        return;
-      }
-
-      const data = await response.json();
-      if (analysis === request) showPreview(data);
+      const { info, error } = await requestAnalysis(selection(), request.signal);
+      if (analysis !== request) return;
+      if (error) return setStatus(error, 'error');
+      renewAfter = Date.now() + 290000;
+      showPreview(info);
     } catch (error) {
       if (analysis === request) {
         setStatus(requestMessage(request.signal.reason || error, 'Could not analyze this video. Check the link and try again.'), 'error');
       }
     } finally {
       clearTimeout(timeout);
-      if (verification && window.turnstile) window.turnstile.reset(verification);
       if (analysis === request) {
         analysis = null;
         setAnalyzing(false);
@@ -710,12 +739,7 @@ const audioQualities = [
 
   async function prepareDownload() {
     if (preparing || analysis) return;
-    const payload = {
-      url: urlInput?.value.trim(),
-      format: getFormat(),
-      quality: selectedQuality,
-      audioQuality: selectedAudioQuality,
-    };
+    const payload = selection();
 
     if (!sourceName(payload.url)) {
       urlInput?.focus();
@@ -730,8 +754,8 @@ const audioQualities = [
     }
 
     updateSummary();
-    payload.downloadTicket = analyzedVideo.downloadTicket;
-    let limitMessage = '';
+    let notice = '';
+    let completed = false;
     preparing = true;
     startPreparingState(payload);
     setControlsDisabled(true);
@@ -740,18 +764,29 @@ const audioQualities = [
     if (downloadLabel) downloadLabel.textContent = 'Preparing...';
 
     try {
-      const response = await apiFetch('/api/download', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      let response = null;
+      if (Date.now() < renewAfter) {
+        response = await submitDownload(payload, analyzedVideo.downloadTicket);
+      }
+      // Only a confirmed ticket rejection can trigger a second download POST.
+      // Never retry a timeout, a rate limit, or an ambiguous server failure.
+      if (!response || await ticketRejected(response)) {
+        if (stateTitle) stateTitle.textContent = 'Refreshing video access';
+        if (stateMessage) stateMessage.textContent = 'Checking the same link and format again…';
+        const { info, error } = await requestAnalysis(payload, AbortSignal.timeout(60000));
+        if (error) {
+          notice = error;
+          return;
+        }
+        startPreparingState(payload);
+        response = await submitDownload(payload, info.downloadTicket);
+      }
 
       if (!response.ok) {
         if (response.status === 429) {
-          limitMessage = await rateLimitMessage(response);
-          if (downloadState) downloadState.hidden = true;
-          setStatus(limitMessage, 'error');
-          detectLine?.scrollIntoView({ block: 'center' });
+          notice = await rateLimitMessage(response);
+        } else if (response.status === 403) {
+          notice = 'Download access could not be verified. Keep the same network connection and analyze the link again.';
         } else {
           showDownloadError(responseMessage(response.status, 'Could not prepare this format. Try another quality or check the link.'));
         }
@@ -765,17 +800,22 @@ const audioQualities = [
       }
 
       finishPreparingState(data.downloadUrl, data.filename);
+      completed = true;
     } catch (error) {
       showDownloadError(
         requestMessage(error, 'The file could not be downloaded. Analyze the link again or try another format.')
       );
     } finally {
-      if (payload.downloadTicket) {
-        analyzedVideo = null;
-        if (videoPreview) videoPreview.hidden = true;
-        resetQualitySizes();
-        updateSummary();
-        if (!limitMessage) setStatus('Analyze again to prepare another file.', 'idle');
+      analyzedVideo = null;
+      if (videoPreview) videoPreview.hidden = true;
+      resetQualitySizes();
+      updateSummary();
+      if (notice) {
+        if (downloadState) downloadState.hidden = true;
+        setStatus(notice, 'error');
+        detectLine?.scrollIntoView({ block: 'center' });
+      } else {
+        setStatus(completed ? 'Analyze again to prepare another file.' : 'Analyze again to retry.', 'idle');
       }
       preparing = false;
       setControlsDisabled(false);
