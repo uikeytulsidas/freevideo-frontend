@@ -545,7 +545,7 @@ const audioQualities = [
   }
 
   function responseMessage(status, fallback) {
-    if (status === 403) return 'Verification expired or failed. Please analyze the link again.';
+    if (status === 403) return 'Please complete verification and analyze the link again.';
     if (status >= 500) return 'The service is temporarily unavailable. Please try again later.';
     return fallback;
   }
@@ -623,8 +623,6 @@ const audioQualities = [
     updateSummary();
   }
 
-  // A ticket is short-lived. Keep the exact options that were analyzed.
-  let renewAfter = 0;
   function selection() {
     return {
       url: urlInput?.value.trim(),
@@ -707,7 +705,6 @@ const audioQualities = [
       const { info, error } = await requestAnalysis(selection(), request.signal);
       if (analysis !== request) return;
       if (error) return setStatus(error, 'error');
-      renewAfter = Date.now() + 290000;
       showPreview(info);
     } catch (error) {
       if (analysis === request) {
@@ -811,13 +808,10 @@ const audioQualities = [
     if (downloadLabel) downloadLabel.textContent = 'Preparing...';
 
     try {
-      let response = null;
-      if (Date.now() < renewAfter) {
-        response = await submitDownload(payload, analyzedVideo.downloadTicket);
-      }
+      let response = await submitDownload(payload, analyzedVideo.downloadTicket);
       // Only a confirmed ticket rejection can trigger a second download POST.
       // Never retry a timeout, a rate limit, or an ambiguous server failure.
-      if (!response || await ticketRejected(response)) {
+      if (await ticketRejected(response)) {
         if (stateTitle) stateTitle.textContent = 'Refreshing video access';
         if (stateMessage) stateMessage.textContent = 'Checking the same link and format again…';
         const { info, error } = await requestAnalysis(payload, AbortSignal.timeout(60000));
@@ -833,7 +827,7 @@ const audioQualities = [
         if (response.status === 429) {
           notice = await rateLimitMessage(response);
         } else if (response.status === 403) {
-          notice = 'Download access could not be verified. Keep the same network connection and analyze the link again.';
+          notice = 'Download access could not be verified. Please analyze the link again.';
         } else if (response.status === 422) {
           const result = await response.json().catch(() => null);
           showDownloadError(result?.code === 'AUDIO_MISSING'
